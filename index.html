@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Moii Travels and Tours — Flight Booking</title>
+  <style>
+    body { font-family: 'Poppins',sans-serif; background:#f9fafc; color:#333; margin:0; }
+    header{background:white;display:flex;align-items:center;justify-content:space-between;padding:15px 30px;box-shadow:0 2px 8px rgba(0,0,0,0.08);position:sticky;top:0}
+    header img{height:80px}
+    .container{max-width:980px;margin:40px auto;padding:20px}
+    .card{background:white;padding:28px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.06)}
+    form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+    label{font-weight:600;font-size:14px}
+    select,input{padding:10px;border-radius:8px;border:1px solid #ccc;width:100%}
+    button{grid-column:1/-1;padding:12px;border-radius:8px;border:0;background:linear-gradient(90deg,#0078ff,#00c6ff);color:#fff;font-weight:700}
+    .results{margin-top:18px;padding:12px;border-radius:8px;background:#f1f8ff;display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <img src="logo.jpg" alt="Moii Travels logo" />
+      <h2>Moii Travels and Tours</h2>
+    </div>
+    <nav>
+      <a href="#" style="text-decoration:none;color:#0078ff;font-weight:600">Home</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h3>Book Your Flight</h3>
+      <form id="flightForm">
+        <div style="grid-column:1/-1">
+          <label>Trip Type</label><br>
+          <label><input type="radio" name="tripType" value="oneway" checked> One-Way</label>
+          <label style="margin-left:12px"><input type="radio" name="tripType" value="roundtrip"> Round-Trip</label>
+        </div>
+
+        <div>
+          <label for="from">From</label>
+          <select id="from" required></select>
+        </div>
+
+        <div>
+          <label for="to">To</label>
+          <select id="to" required></select>
+        </div>
+
+        <div>
+          <label for="depart">Departure</label>
+          <input type="date" id="depart" required />
+        </div>
+
+        <div>
+          <label for="return">Return</label>
+          <input type="date" id="return" />
+        </div>
+
+        <div>
+          <label for="passengers">Passengers</label>
+          <input type="number" id="passengers" min="1" value="1" />
+        </div>
+
+        <div>
+          <label for="class">Class</label>
+          <select id="class">
+            <option>Economy</option>
+            <option>Premium Economy</option>
+            <option>Business</option>
+          </select>
+        </div>
+
+        <button type="submit">Search Flights</button>
+      </form>
+
+      <div class="results" id="results">
+        <h4>Results</h4>
+        <div id="resultsContent"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// airports list (Philippines + major international)
+const airports = [
+  { city: "Manila", code: "MNL", country: "Philippines"},
+  { city: "Cebu", code: "CEB", country: "Philippines"},
+  { city: "Clark", code: "CRK", country: "Philippines"},
+  { city: "Davao", code: "DVO", country: "Philippines"},
+  { city: "Iloilo", code: "ILO", country: "Philippines"},
+  { city: "Bacolod", code: "BCD", country: "Philippines"},
+  { city: "Caticlan (Boracay)", code: "MPH", country: "Philippines"},
+  { city: "Kalibo", code: "KLO", country: "Philippines"},
+  { city: "Puerto Princesa", code: "PPS", country: "Philippines"},
+  { city: "Tagbilaran (Panglao)", code: "TAG", country: "Philippines"},
+  { city: "General Santos", code: "GES", country: "Philippines"},
+  { city: "Zamboanga", code: "ZAM", country: "Philippines"},
+  { city: "Butuan", code: "BXU", country: "Philippines"},
+  { city: "Cagayan de Oro (Laguindingan)", code: "CGY", country: "Philippines"},
+  { city: "Dumaguete", code: "DGT", country: "Philippines"},
+  { city: "Tacloban", code: "TAC", country: "Philippines"},
+  { city: "Legazpi (Daraga)", code: "DRP", country: "Philippines"},
+  { city: "Roxas", code: "RXS", country: "Philippines"},
+  { city: "Cotabato", code: "CBO", country: "Philippines"},
+  { city: "Dipolog", code: "DPL", country: "Philippines"},
+  { city: "Pagadian", code: "PAG", country: "Philippines"},
+  { city: "Ozamiz (Labo)", code: "OZC", country: "Philippines"},
+  { city: "Surigao", code: "SUG", country: "Philippines"},
+  { city: "Naga", code: "WNP", country: "Philippines"},
+  { city: "Tuguegarao", code: "TUG", country: "Philippines"},
+  { city: "Basco (Batanes)", code: "BSO", country: "Philippines"},
+  { city: "Virac (Catanduanes)", code: "VRC", country: "Philippines"},
+  { city: "San Jose (Mindoro)", code: "SJI", country: "Philippines"},
+  { city: "Busuanga (Coron)", code: "USU", country: "Philippines"},
+  { city: "El Nido", code: "ENI", country: "Philippines"},
+  { city: "Camiguin", code: "CGM", country: "Philippines"},
+  { city: "Siargao (Sayak)", code: "IAO", country: "Philippines"},
+  { city: "Jolo", code: "JOL", country: "Philippines"},
+  { city: "Tawi-Tawi (Sanga-Sanga)", code: "TWT", country: "Philippines"},
+
+  // international
+  { city: "Tokyo", code: "NRT", country: "Japan"},
+  { city: "Osaka", code: "KIX", country: "Japan"},
+  { city: "Seoul", code: "ICN", country: "South Korea"},
+  { city: "Hong Kong", code: "HKG", country: "Hong Kong"},
+  { city: "Singapore", code: "SIN", country: "Singapore"},
+  { city: "Bangkok", code: "BKK", country: "Thailand"},
+  { city: "Kuala Lumpur", code: "KUL", country: "Malaysia"},
+  { city: "Jakarta", code: "CGK", country: "Indonesia"},
+  { city: "Bali (Denpasar)", code: "DPS", country: "Indonesia"},
+  { city: "Taipei", code: "TPE", country: "Taiwan"},
+  { city: "Dubai", code: "DXB", country: "UAE"},
+  { city: "Doha", code: "DOH", country: "Qatar"},
+  { city: "Riyadh", code: "RUH", country: "Saudi Arabia"},
+  { city: "Jeddah", code: "JED", country: "Saudi Arabia"},
+  { city: "Istanbul", code: "IST", country: "Turkey"},
+  { city: "London", code: "LHR", country: "United Kingdom"},
+  { city: "Paris", code: "CDG", country: "France"},
+  { city: "Frankfurt", code: "FRA", country: "Germany"},
+  { city: "Amsterdam", code: "AMS", country: "Netherlands"},
+  { city: "Rome", code: "FCO", country: "Italy"},
+  { city: "Madrid", code: "MAD", country: "Spain"},
+  { city: "New York", code: "JFK", country: "United States"},
+  { city: "Los Angeles", code: "LAX", country: "United States"},
+  { city: "San Francisco", code: "SFO", country: "United States"},
+  { city: "Toronto", code: "YYZ", country: "Canada"},
+  { city: "Sydney", code: "SYD", country: "Australia"},
+  { city: "Melbourne", code: "MEL", country: "Australia"},
+  { city: "Auckland", code: "AKL", country: "New Zealand"}
+];
+
+// populate selects
+const fromSelect = document.getElementById('from');
+const toSelect = document.getElementById('to');
+airports.forEach(a => {
+  const opt = document.createElement('option');
+  opt.value = a.code;
+  opt.textContent = `${a.city} (${a.code}) - ${a.country}`;
+  fromSelect.appendChild(opt.cloneNode(true));
+  toSelect.appendChild(opt);
+});
+
+// handle trip type (disable return if oneway)
+document.querySelectorAll('input[name="tripType"]').forEach(r => {
+  r.addEventListener('change', () => {
+    const ret = document.getElementById('return');
+    if (document.querySelector('input[name="tripType"]:checked').value === 'oneway') {
+      ret.disabled = true;
+      ret.value = '';
+    } else {
+      ret.disabled = false;
+    }
+  });
+});
+
+document.getElementById('flightForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const from = document.getElementById('from').value;
+  const to = document.getElementById('to').value;
+  const depart = document.getElementById('depart').value;
+  const ret = document.getElementById('return').value;
+  const adults = document.getElementById('passengers').value || 1;
+  const tripType = document.querySelector('input[name="tripType"]:checked').value;
+
+  if (!from || !to || !depart) {
+    alert('Please choose from, to, and departure date.');
+    return;
+  }
+
+  const params = new URLSearchParams({ from, to, depart, adults });
+  if (ret) params.set('return', ret);
+
+  document.getElementById('resultsContent').innerHTML = 'Searching…';
+  document.getElementById('results').style.display = 'block';
+
+  try {
+    const res = await fetch(`/api/flights?${params.toString()}`);
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+
+    // Basic parsing of sample RapidAPI response (structure may vary)
+    const itineraries = data.data?.itineraries || data.itineraries || [];
+    if (!itineraries || itineraries.length === 0) {
+      document.getElementById('resultsContent').innerHTML = '<p>No flights found.</p>';
+      return;
+    }
+
+    // render first 5 itineraries if available
+    const list = itineraries.slice(0,5).map(it => {
+      const leg = it.legs ? it.legs[0] : it.segments?.[0] || {};
+      const airline = leg?.carriers?.marketing?.[0]?.name || leg?.carrierName || it.price?.currency || 'Unknown';
+      const departTime = leg?.departure ? new Date(leg.departure).toLocaleString() : 'N/A';
+      const arriveTime = leg?.arrival ? new Date(leg.arrival).toLocaleString() : 'N/A';
+      const price = it.price?.formatted || it.price || 'N/A';
+      return `<div style="padding:10px;border-bottom:1px solid #e6eefc">
+        <strong>${airline}</strong><br/>
+        Departure: ${departTime} — Arrival: ${arriveTime}<br/>
+        Price: <strong>${price}</strong>
+      </div>`;
+    }).join('');
+    document.getElementById('resultsContent').innerHTML = list;
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById('resultsContent').innerHTML = '<p>Error fetching flights. Check server logs.</p>';
+  }
+});
+</script>
+</body>
+</html>
